@@ -536,8 +536,7 @@
                 🔄 Reset
             </button>
         </div>
-    </div>
-    <div id="overlayModal"
+    </div> <div id="overlayModal"
         style="display:none; position:fixed; top:0; left:0; width:100vw; height:100dvh; background:rgba(0,0,0,0.9); z-index:10000; flex-direction:column; align-items:center; justify-content:center; padding:15px; box-sizing:border-box;">
         <div class="modal-box" style="border-color: #9c27b0;">
             <div class="modal-scroll-area">
@@ -601,12 +600,17 @@
                         <option value="fullscreen">🖥️ Tryb: Pełny Ekran</option>
                     </select>
                     <div id="trackpadControls">
-                        <select id="tvAspect"
-                            onchange="document.getElementById('posArea').style.aspectRatio = this.value;"
-                            style="width:100%; background:#1a1a1a; color:#aaa; border:1px solid #555; border-radius:6px; padding:6px; margin-bottom:15px; font-size: 12px;">
-                            <option value="16/9">📺 Proporcje TV: Panoramiczny (16:9)</option>
-                            <option value="4/3">📺 Proporcje TV: Kwadratowy (4:3)</option>
-                        </select>
+                        <div style="display:flex; gap:10px; margin-bottom:15px; align-items: center;">
+                            <select id="tvAspect"
+                                onchange="document.getElementById('posArea').style.aspectRatio = this.value;"
+                                style="flex: 1; background:#1a1a1a; color:#aaa; border:1px solid #555; border-radius:6px; padding:6px; font-size: 12px; margin: 0;">
+                                <option value="16/9">📺 Proporcje TV: Panoramiczny (16:9)</option>
+                                <option value="4/3">📺 Proporcje TV: Kwadratowy (4:3)</option>
+                            </select>
+                            <label style="font-size: 11px; cursor: pointer; color: #ccc; display: flex; align-items: center; gap: 6px; background: #222; padding: 6px 10px; border-radius: 6px; border: 1px solid #444; white-space: nowrap; height: 100%; box-sizing: border-box;">
+                                <input type="checkbox" id="ytFix" style="margin: 0; transform: scale(1.2);"> Wstrzykiwanie YT
+                            </label>
+                        </div>
                         <div style="display:flex; gap:10px; margin-bottom:10px; align-items: flex-end;">
                             <div style="flex:1;">
                                 <label style="font-size:10px; color:#aaa;">Szerokość: <span
@@ -623,9 +627,6 @@
                             <button onclick="autoFitWindow()" title="Dopasuj wysokość do proporcji treści"
                                 style="background:#bb86fc; color:#000; border:none; border-radius:6px; padding:0 12px; height: 32px; font-weight:bold; cursor:pointer;">📏
                                 Dopasuj</button>
-                            <label style="margin-left: 10px; font-size: 14px; cursor: pointer;">
-                                <input type="checkbox" id="ytFix"> Wstrzykiwanie YT/iSing
-                            </label>
                         </div>
                         <div id="posArea"
                             style="width:100%; max-width:250px; aspect-ratio: 16/9; background:#000; border:1px solid #555; margin:10px auto; position:relative; overflow:hidden; cursor:crosshair; border-radius:4px; touch-action: none;">
