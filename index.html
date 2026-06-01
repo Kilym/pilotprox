@@ -637,24 +637,27 @@
                     </div>
                 </div>
                 <div style="display:flex; flex-direction:column; gap:10px;">
-                    <div
-                        style="display:flex; flex-direction:column; gap:5px; background:#222; padding:10px; border-radius:8px;">
-                        <div style="display:flex; gap:8px; align-items:center;">
-                            <span style="flex:1; font-size:13px; color:#ddd; font-weight:bold;">📺 Ekran 2 (TV)</span>
-                           <button onclick="sendOverlay(true, 'tv')" style="background:#4CAF50; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">👁️ Pokaż / Aktualizuj</button>
+                    <div style="display:flex; flex-direction:column; gap:5px; background:#222; padding:10px; border-radius:8px;">
+                        <div style="display:flex; gap:8px; align-items:center; flex-wrap: wrap;">
+                            <span style="flex:1; min-width: 100%; font-size:13px; color:#ddd; font-weight:bold; margin-bottom: 4px;">📺 Ekran 2 (TV)</span>
+                            <button onclick="sendOverlay(true, 'tv', false)"
+                                style="flex: 1; background:#4CAF50; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;">👁️ Aktualizuj</button>
+                            <button onclick="sendOverlay(true, 'tv', true)"
+                                style="flex: 1; background:#2196F3; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;" title="Wysyła jako zupełnie nową warstwę">➕ Dodaj Obok</button>
                         </div>
-                        <div id="dynamic-tv-buttons"
-                            style="display:flex; flex-direction:column; gap:5px; margin-top:5px;"></div>
+                        <div id="dynamic-tv-buttons" style="display:flex; flex-direction:column; gap:5px; margin-top:5px;"></div>
                     </div>
-                    <div
-                        style="display:flex; gap:8px; align-items:center; background:#222; padding:10px; border-radius:8px;">
-                        <span style="flex:1; font-size:13px; color:#ddd; font-weight:bold;">🖥️ Ekran 3 (Laptop)</span>
-                        <button onclick="sendOverlay(true, 'roboczy')"
-                            style="background:#4CAF50; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">👁️
-                            Pokaż</button>
-                        <button onclick="sendOverlay(false, 'roboczy')"
-                            style="background:#f44336; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">✖
-                            Ukryj</button>
+                    
+                    <div style="display:flex; flex-direction:column; gap:5px; background:#222; padding:10px; border-radius:8px;">
+                        <div style="display:flex; gap:8px; align-items:center; flex-wrap: wrap;">
+                            <span style="flex:1; min-width: 100%; font-size:13px; color:#ddd; font-weight:bold; margin-bottom: 4px;">🖥️ Ekran 3 (Laptop)</span>
+                            <button onclick="sendOverlay(true, 'roboczy', false)"
+                                style="flex: 1; background:#4CAF50; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;">👁️ Aktualizuj</button>
+                            <button onclick="sendOverlay(true, 'roboczy', true)"
+                                style="flex: 1; background:#2196F3; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;" title="Wysyła jako zupełnie nową warstwę">➕ Dodaj Obok</button>
+                        </div>
+                        <button onclick="sendOverlay(false, 'roboczy', false)"
+                            style="background:#f44336; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top: 5px;">✖ Ukryj Wszystkie (Laptop)</button>
                     </div>
                 </div>
             </div>
@@ -857,6 +860,8 @@
         }
 
         let lastCmdTs = 0; let unlockTimeout = null; let isPlaying = false;
+        let currentTvOverlayId = 'tv_layer_default';
+        let currentRoboczyId = 'roboczy_layer_default';
         let waitingForSongChange = false; let lastSongName = ""; let currentModeInternal = "karaoke";
         let localBaza = []; let relX = 0; let relY = 0; let gistSounds = []; let currentlyPlayingUrl = null;
         let lastAckFromExt = 0; // Czas ostatniej odpowiedzi od rozszerzenia (teraz to heartbeat audio)
@@ -1109,10 +1114,15 @@
                     dynamicTvContainer.innerHTML = '';
                     const safeOverlays = Array.isArray(data.activeTvOverlays) ? data.activeTvOverlays : Object.values(data.activeTvOverlays || {});
                     if (safeOverlays.length > 0) {
-                        safeOverlays.forEach(overlayId => {
+                        safeOverlays.forEach((overlayId, index) => {
                             const btn = document.createElement('button');
                             btn.style.cssText = "background:#f44336; color:white; border:none; padding:10px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; text-align:left; display:flex; justify-content:space-between;";
-                            const labelText = overlayId === 'local_ext_msg' ? 'Wiadomość z panelu DJ-a' : 'Wiadomość z telefonu';
+                            
+                            let labelText = "Grafika TV";
+                            if (overlayId === 'local_ext_msg') labelText = 'Wiadomość z panelu DJ-a (PC)';
+                            else if (overlayId === 'tv_layer_default') labelText = 'Grafika TV (Główna)';
+                            else if (overlayId.includes('tv_layer_')) labelText = `Grafika TV (Warstwa ${index + 1})`;
+
                             btn.innerHTML = `<span>✖ Zamknij: ${labelText}</span>`;
                             btn.onclick = () => { sendCmd('tv_overlay_close', { id: overlayId }); if (navigator.vibrate) navigator.vibrate(20); };
                             dynamicTvContainer.appendChild(btn);
@@ -1495,24 +1505,39 @@
             }
         }
 
-       function sendOverlay(active, target) {
+        function sendOverlay(active, target, isNew = false) {
             const user = auth.currentUser;
             if (!user) { location.reload(); return; }
 
+            // Generowanie unikalnego klucza, jeśli kliknięto "Dodaj Obok"
+            if (target === 'tv' && isNew) {
+                currentTvOverlayId = 'tv_layer_' + Date.now();
+            }
+            if (target === 'roboczy' && isNew) {
+                currentRoboczyId = 'roboczy_layer_' + Date.now();
+            }
+
             const payload = {
-                active: active, text: document.getElementById('ovText').value.trim(), textColor: document.getElementById('ovTextColor').value,
-                textBlink: document.getElementById('ovTextBlink').checked, imageUrl: document.getElementById('ovImg').value.trim(),
-                win: { mode: document.getElementById('tvWindowMode').value, w: parseInt(document.getElementById('winW').value), h: parseInt(document.getElementById('winH').value), x: relX, y: relY }
+                id: target === 'tv' ? currentTvOverlayId : currentRoboczyId, 
+                active: active, 
+                text: document.getElementById('ovText').value.trim(), 
+                textColor: document.getElementById('ovTextColor').value,
+                textBlink: document.getElementById('ovTextBlink').checked, 
+                imageUrl: document.getElementById('ovImg').value.trim(),
+                win: { 
+                    mode: document.getElementById('tvWindowMode').value, 
+                    w: parseInt(document.getElementById('winW').value), 
+                    h: parseInt(document.getElementById('winH').value), 
+                    x: relX, 
+                    y: relY 
+                }
             };
 
             if (target === 'roboczy') {
                 sendCmd('custom_overlay', payload);
             } else if (target === 'tv') {
                 if (active) { 
-                    // TARCZA: Zamiast generować Date.now(), używamy stałego ID.
-                    // Dzięki temu rozszerzenie po prostu zaktualizuje grafikę, a nie otworzy setki nowych okien.
-                    const overlayId = 'local_ext_msg'; 
-                    sendCmd('tv_overlay_open', { id: overlayId, payload: payload }); 
+                    sendCmd('tv_overlay_open', { id: currentTvOverlayId, payload: payload }); 
                 }
             }
             if (navigator.vibrate) navigator.vibrate(20);
