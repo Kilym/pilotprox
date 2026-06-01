@@ -1431,7 +1431,7 @@
         }, {passive: false});
         window.addEventListener('touchend', () => { isDraggingBox = false; });
 
-        function autoFitWindow() {
+       function autoFitWindow() {
             const wInput = document.getElementById('winW');
             const hInput = document.getElementById('winH');
             const imgUrl = document.getElementById('ovImg').value.trim();
@@ -1451,16 +1451,24 @@
                     if (natW === 0 || natH === 0) return;
 
                     const imgRatio = natW / natH;
-                    let perfectH = currentW * (screenRatio / imgRatio);
+                    
+                    // Idealna wysokość dla samego obrazka (żeby dotykał krawędzi)
+                    let imgPerfectH = currentW * (screenRatio / imgRatio);
+                    let perfectH = imgPerfectH;
 
+                    // Skrypty na TV rezerwują do 40% wysokości na tekst.
+                    // Aby obrazek zachował swoje wymiary, musimy powiększyć kontener tak, 
+                    // by obrazek stanowił dokładnie 60% jego nowej wielkości.
                     if (hasText) {
-                        perfectH += 20; // +20% wysokości na tekst
+                        perfectH = imgPerfectH / 0.60; 
                     }
 
                     if (perfectH > 100) {
                         perfectH = 100;
-                        let hForImg = hasText ? 80 : 100;
-                        currentW = hForImg * (imgRatio / screenRatio);
+                        // Jeśli po powiększeniu uderzamy w sufit ekranu (100%), 
+                        // musimy pomniejszyć szerokość, chroniąc miejsce dla tekstu.
+                        let maxAvailableImgH = hasText ? 60 : 100; 
+                        currentW = maxAvailableImgH * (imgRatio / screenRatio);
                         wInput.value = currentW.toFixed(1);
                     }
                     
@@ -1470,11 +1478,11 @@
                 };
                 img.src = imgUrl;
             } else if (hasText) {
-                let perfectH = currentW / screenRatio; // kwadrat proporcjonalny
+                // Dla samego tekstu nie robimy kwadratu. 
+                // Wyliczamy szeroki prostokąt, w którym czcionka pięknie się ułoży.
+                let perfectH = (currentW * screenRatio) * 0.4; 
                 if (perfectH > 100) {
                     perfectH = 100;
-                    currentW = 100 * screenRatio;
-                    wInput.value = currentW.toFixed(1);
                 }
                 hInput.value = perfectH.toFixed(1);
                 updateWinPreview();
