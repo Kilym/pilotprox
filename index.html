@@ -641,9 +641,9 @@
                         <div style="display:flex; gap:8px; align-items:center; flex-wrap: wrap;">
                             <span style="flex:1; min-width: 100%; font-size:13px; color:#ddd; font-weight:bold; margin-bottom: 4px;">📺 Ekran 2 (TV)</span>
                             <button onclick="sendOverlay(true, 'tv', false)"
-                                style="flex: 1; background:#4CAF50; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;">👁️ Aktualizuj</button>
+                                style="flex: 1; background:#4CAF50; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;">👁️ Aktualizuj Obecną</button>
                             <button onclick="sendOverlay(true, 'tv', true)"
-                                style="flex: 1; background:#2196F3; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;" title="Wysyła jako zupełnie nową warstwę">➕ Dodaj Obok</button>
+                                style="flex: 1; background:#2196F3; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;" title="Dodaje nową warstwę obok starych">➕ Dodaj Nową Warstwę</button>
                         </div>
                         <button onclick="sendOverlay(false, 'tv', false)"
                             style="background:#f44336; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top: 5px;">✖ Ukryj Obecną (TV)</button>
@@ -654,9 +654,9 @@
                         <div style="display:flex; gap:8px; align-items:center; flex-wrap: wrap;">
                             <span style="flex:1; min-width: 100%; font-size:13px; color:#ddd; font-weight:bold; margin-bottom: 4px;">🖥️ Ekran 3 (Laptop)</span>
                             <button onclick="sendOverlay(true, 'roboczy', false)"
-                                style="flex: 1; background:#4CAF50; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;">👁️ Aktualizuj</button>
+                                style="flex: 1; background:#4CAF50; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;">👁️ Aktualizuj Obecną</button>
                             <button onclick="sendOverlay(true, 'roboczy', true)"
-                                style="flex: 1; background:#2196F3; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;" title="Wysyła jako zupełnie nową warstwę">➕ Dodaj Obok</button>
+                                style="flex: 1; background:#2196F3; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;" title="Dodaje nową warstwę obok starych">➕ Dodaj Nową Warstwę</button>
                         </div>
                         <button onclick="sendOverlay(false, 'roboczy', false)"
                             style="background:#f44336; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top: 5px;">✖ Ukryj Obecną (Laptop)</button>
@@ -862,8 +862,11 @@
         }
 
         let lastCmdTs = 0; let unlockTimeout = null; let isPlaying = false;
+        
+        // Zmienne z ID dla obecnych warstw roboczych (aby "Aktualizuj" trafiało w to samo ID)
         let currentTvOverlayId = 'tv_layer_default';
         let currentRoboczyId = 'roboczy_layer_default';
+        
         let waitingForSongChange = false; let lastSongName = ""; let currentModeInternal = "karaoke";
         let localBaza = []; let relX = 0; let relY = 0; let gistSounds = []; let currentlyPlayingUrl = null;
         let lastAckFromExt = 0; // Czas ostatniej odpowiedzi od rozszerzenia (teraz to heartbeat audio)
@@ -1023,11 +1026,9 @@
                 const data = snapshot.val();
                 if (!data) return;
 
-                // --- AKTUALIZACJA CZASU OSTATNIEGO SYGNAŁU ---
-                if (data.lastHeartbeatTs) lastAckFromExt = data.lastHeartbeatTs; // Nowy system
-                else if (data.lastAckTs) lastAckFromExt = data.lastAckTs; // Fallback do starego systemu
+                if (data.lastHeartbeatTs) lastAckFromExt = data.lastHeartbeatTs; 
+                else if (data.lastAckTs) lastAckFromExt = data.lastAckTs; 
 
-                // --- AKTUALIZACJA WSKAŹNIKA AUDIO (NOWE - ZAPAMIĘTYWANIE STANU) ---
                 if (data.hasOwnProperty('isAudioPlaying')) {
                     knownAudioPlaying = data.isAudioPlaying;
                 }
@@ -1057,7 +1058,6 @@
                 const newTitle = data.currentName || "Brak utworu";
                 if (data.hasOwnProperty('autoPlay')) autoPlayToggle.checked = data.autoPlay;
 
-                // UŻYCIE ZBEZPIECZONEJ FUNKCJI DO KART
                 renderOpenTabsList(data.openTabs);
 
                 if (waitingForSongChange) {
@@ -1076,7 +1076,6 @@
                     nextKaraokeContainer.style.display = 'block'; nextKonkursContainer.style.display = 'none'; loteriaContainer.style.display = 'none';
                     uiNext.textContent = data.nextName || "-";
 
-                    // BEZPIECZNE POBIERANIE KOLEJKI
                     uiQueue.innerHTML = '';
                     const safeQueue = Array.isArray(data.queueList) ? data.queueList : Object.values(data.queueList || {});
                     safeQueue.forEach(song => {
@@ -1094,7 +1093,6 @@
                     uiMain.style.display = 'none'; uiSub.textContent = "LOSOWANIE"; uiSub.style.fontSize = '15vw';
                     nextKaraokeContainer.style.display = 'none'; nextKonkursContainer.style.display = 'none'; loteriaContainer.style.display = 'block';
 
-                    // BEZPIECZNE POBIERANIE ZWYCIĘZCÓW
                     const winnersList = document.getElementById('winnersListRemote'); winnersList.innerHTML = '';
                     const safeWinners = Array.isArray(data.winners) ? data.winners : Object.values(data.winners || {});
                     if (safeWinners.length > 0) {
@@ -1110,7 +1108,7 @@
                     }
                 }
 
-                // Wizja / Okna - BEZPIECZNE POBIERANIE
+                // Wizja / Okna 
                 const dynamicTvContainer = document.getElementById('dynamic-tv-buttons');
                 if (dynamicTvContainer) {
                     dynamicTvContainer.innerHTML = '';
@@ -1120,15 +1118,12 @@
                             const btn = document.createElement('button');
                             btn.style.cssText = "background:#f44336; color:white; border:none; padding:10px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; text-align:left; display:flex; justify-content:space-between;";
                             
-                            // Czytelne etykiety dla przycisków "Zamknij"
                             let labelText = "Grafika TV";
                             if (overlayId === 'tv_main_window') labelText = 'Całe Okno TV (Wszystkie grafiki)';
                             else if (overlayId === 'local_ext_msg') labelText = 'Wiadomość z panelu DJ-a (PC)';
-                            else if (overlayId === 'tv_layer_default') labelText = 'Grafika TV (Główna)';
                             else if (overlayId.includes('tv_layer_')) labelText = `Grafika TV (Warstwa ${index + 1})`;
 
                             btn.innerHTML = `<span>✖ Zamknij: ${labelText}</span>`;
-                            // Zamknięcie przez ten przycisk bezpowrotnie zabija okno/warstwę
                             btn.onclick = () => { sendCmd('tv_overlay_close', { id: overlayId }); if (navigator.vibrate) navigator.vibrate(20); };
                             dynamicTvContainer.appendChild(btn);
                         });
@@ -1136,7 +1131,6 @@
                 }
             });
 
-            // NOWY PASYWNY MECHANIZM SPRAWDZANIA AKTYWNOŚCI ROZSZERZENIA
             setInterval(() => {
                 const isAlive = (Date.now() - lastAckFromExt) < 12000;
                 const dot = document.getElementById('connectionStatusDot');
@@ -1147,7 +1141,7 @@
                 }
             }, 3000);
 
-        } // End initApp
+        }
 
         function clearSearch() {
             const input = document.getElementById('searchInputRemote');
@@ -1205,10 +1199,8 @@
             setTimeout(() => { toggleTab(''); }, 700);
         }
 
-        // ZABEZPIECZONA FUNKCJA RENDEROWANIA KART
         function renderOpenTabsList(rawTabs) {
             const container = document.getElementById('openTabsContainer');
-            // Zabezpieczenie na wypadek, gdyby Firebase zepsuł strukturę tablicy po skasowaniu karty
             const safeTabs = Array.isArray(rawTabs) ? rawTabs : Object.values(rawTabs || {});
 
             if (safeTabs.length === 0) {
@@ -1327,7 +1319,6 @@
                 btn.className = 'sound-grid-btn'; btn.id = 'sound-btn-' + i; btn.textContent = sound.title;
                 btn.onclick = () => {
                     if (currentlyPlayingUrl === sound.url) {
-                        // ZATRZYMYWANIE
                         if (soundTarget === 'phone') {
                             localAudio.pause();
                             localAudio.currentTime = 0;
@@ -1337,7 +1328,6 @@
                         currentlyPlayingUrl = null;
                         btn.classList.remove('playing');
                     } else {
-                        // ODTWARZANIE
                         if (currentlyPlayingUrl) {
                             if (soundTarget === 'phone') {
                                 localAudio.pause();
@@ -1407,7 +1397,6 @@
             box.style.left = relX + "%"; box.style.top = relY + "%";
         }
 
-        // --- NOWY MECHANIZM PŁYNNEGO PRZECIĄGANIA OKIENKA NA PILOCIE ---
         let isDraggingBox = false;
         const posArea = document.getElementById('posArea');
 
@@ -1420,7 +1409,6 @@
             let clientX = e.clientX;
             let clientY = e.clientY;
 
-            // Obsługa dotyku na smartfonach
             if (e.touches && e.touches.length > 0) {
                 clientX = e.touches[0].clientX;
                 clientY = e.touches[0].clientY;
@@ -1437,12 +1425,10 @@
             updateWinPreview();
         }
 
-        // Eventy dla myszki (PC)
         posArea.addEventListener('mousedown', (e) => { isDraggingBox = true; handlePosEvent(e); });
         window.addEventListener('mousemove', (e) => { if (isDraggingBox) handlePosEvent(e); });
         window.addEventListener('mouseup', () => { isDraggingBox = false; });
 
-        // Eventy dla palca (Telefon)
         posArea.addEventListener('touchstart', (e) => { isDraggingBox = true; handlePosEvent(e); }, { passive: false });
         window.addEventListener('touchmove', (e) => {
             if (isDraggingBox) { e.preventDefault(); handlePosEvent(e); }
@@ -1456,14 +1442,11 @@
             const textVal = document.getElementById('ovText').value.trim();
             const tvAspectStr = document.getElementById('tvAspect').value.split('/');
             
-            // Standardowy stosunek ekranu z pola (np. 16/9 = 1.777)
             let screenRatio = parseFloat(tvAspectStr[0]) / parseFloat(tvAspectStr[1]);
 
-            // 🔥 MAGIA KOMPENSACJI: Jeśli wstrzykujemy na stronę, okno jest spłaszczone.
-            // Oszukujemy matematykę, żeby celowo wygenerowała wyższe okno.
             const ytFixCheckbox = document.getElementById('ytFix');
             if (ytFixCheckbox && ytFixCheckbox.checked) {
-                screenRatio = 16 / 7.5; // Zamiast 16:9, używamy szerszej proporcji
+                screenRatio = 16 / 7.5; 
             }
 
             let currentW = parseFloat(wInput.value) || 30;
@@ -1479,7 +1462,6 @@
 
                     const imgRatio = natW / natH;
                     
-                    // Idealna wysokość dla samego obrazka
                     let imgPerfectH = currentW * (screenRatio / imgRatio);
                     let perfectH = imgPerfectH;
 
@@ -1510,12 +1492,14 @@
             }
         }
 
-        // TARCZA 3.0: OSTATECZNA POPRAWKA FUNKCJI WYSYŁAJĄCEJ
+        // ==========================================
+        // GŁÓWNA FUNKCJA WYSYŁAJĄCA GRAFIKI (TARCZA 4.0)
+        // ==========================================
         function sendOverlay(active, target, isNew = false) {
             const user = auth.currentUser;
             if (!user) { location.reload(); return; }
 
-            // Generowanie unikalnego klucza dla WARSTWY (nie okna), jeśli kliknięto "Dodaj Obok"
+            // Generujemy NOWE unikalne ID warstwy TYLKO gdy user kliknie "Dodaj obok" (isNew == true)
             if (target === 'tv' && isNew) {
                 currentTvOverlayId = 'tv_layer_' + Date.now();
             }
@@ -1524,8 +1508,14 @@
             }
 
             const payload = {
-                // To ID trafia do środka payloadu i pozwala rozszerzeniu na tworzenie wielu grafik (divów)
+                // To jest ID konkretnej grafiki (warstwy)
                 id: target === 'tv' ? currentTvOverlayId : currentRoboczyId, 
+                
+                // PRZEKAZUJEMY FLAGĘ DO ROZSZERZENIA
+                // Dzięki temu rozszerzenie może sprawdzić: 
+                // if(msg.value.payload.isNewLayer) { dodaj nowy element } else { zaktualizuj stary }
+                isNewLayer: isNew, 
+                
                 active: active, 
                 text: document.getElementById('ovText').value.trim(), 
                 textColor: document.getElementById('ovTextColor').value,
@@ -1541,11 +1531,12 @@
             };
 
             if (target === 'roboczy') {
+                // Wysyłamy na ekran laptopa (iSing/YouTube)
                 sendCmd('custom_overlay', payload);
             } else if (target === 'tv') {
-                // KLUCZ DO SUKCESU:
-                // Zawsze używamy 'tv_main_window' jako ID wrapper'a, by przeglądarka 
-                // ZAWSZE celowała w to samo okno, a nie otwierała nowe!
+                // TV z zasady operuje "oknem" a nie "zakładką przeglądarki"
+                // Używamy zawsze stałego ID okna: 'tv_main_window', aby przeglądarka NIE otwierała nam nowych okien.
+                // Natomiast ID *samej warstwy* przesyłamy zaszyte w środku payloadu.
                 sendCmd('tv_overlay_open', { id: 'tv_main_window', payload: payload }); 
             }
             if (navigator.vibrate) navigator.vibrate(20);
@@ -1617,7 +1608,7 @@
         }
 
         // ==========================================
-        // 📸 LOGIKA PODGLĄDU EKRANÓW (ZRZUTY) Z BEZPIECZNYM FILTROWANIEM
+        // 📸 LOGIKA PODGLĄDU EKRANÓW
         // ==========================================
         function requestScreenshot() {
             document.getElementById('screenshotModal').style.display = 'flex';
@@ -1632,7 +1623,6 @@
             if (navigator.vibrate) navigator.vibrate(30);
         }
 
-        // Nasłuchiwanie na paczkę ze zrzutami z Firebase i budowanie "Czystego Podzielonego Pulpitu"
         db.ref('remote_screenshot').on('value', snap => {
             const data = snap.val();
             if (!data || !data.images) return;
@@ -1648,7 +1638,6 @@
                     return;
                 }
 
-                // Pobieranie informacji o monitorach lub tworzenie awaryjnego obszaru
                 const displays = data.displays || [{
                     id: "Wirtualny",
                     bounds: {
@@ -1659,14 +1648,11 @@
                     }
                 }];
 
-                // Sortowanie ekranów od lewej do prawej
                 displays.sort((a, b) => a.bounds.left - b.bounds.left);
 
                 let workspaceHTML = '';
 
                 displays.forEach((display, index) => {
-
-                    // Filtrowanie okien dla danego monitora na podstawie ich środka geometrycznego
                     const displayImages = validImages.filter(img => {
                         const centerX = img.bounds.left + (img.bounds.width / 2);
                         const centerY = img.bounds.top + (img.bounds.height / 2);
@@ -1678,7 +1664,6 @@
                         );
                     });
 
-                    // Pomijamy puste ekrany
                     if (displayImages.length === 0) return;
 
                     const ratio = display.bounds.width / display.bounds.height;
@@ -1691,12 +1676,10 @@
                             
                             <div style="position: relative; width: 100%; aspect-ratio: ${ratio}; background: #000; border: 1px solid #444; overflow: hidden;">
                                 ${displayImages.map(img => {
-                        // Pozycja okna wewnątrz wybranego monitora
                         const left = ((img.bounds.left - display.bounds.left) / display.bounds.width) * 100;
                         const top = ((img.bounds.top - display.bounds.top) / display.bounds.height) * 100;
                         const width = (img.bounds.width / display.bounds.width) * 100;
                         const height = (img.bounds.height / display.bounds.height) * 100;
-
                         const zIdx = img.zIndex || 1;
 
                         return `
