@@ -600,15 +600,15 @@
                         <option value="fullscreen">🖥️ Tryb: Pełny Ekran</option>
                     </select>
                     <div id="trackpadControls">
-                        <div style="display:flex; gap:10px; margin-bottom:15px; align-items: center;">
+                        <div style="display:flex; gap:8px; margin-bottom:15px; align-items: center; flex-wrap: wrap;">
                             <select id="tvAspect"
                                 onchange="document.getElementById('posArea').style.aspectRatio = this.value;"
-                                style="flex: 1; background:#1a1a1a; color:#aaa; border:1px solid #555; border-radius:6px; padding:6px; font-size: 12px; margin: 0;">
-                                <option value="16/9">📺 Proporcje TV: Panoramiczny (16:9)</option>
-                                <option value="4/3">📺 Proporcje TV: Kwadratowy (4:3)</option>
+                                style="flex: 1; min-width: 130px; background:#1a1a1a; color:#aaa; border:1px solid #555; border-radius:6px; padding:8px; font-size: 12px; margin: 0;">
+                                <option value="16/9">📺 Proporcje: 16:9</option>
+                                <option value="4/3">📺 Proporcje: 4:3</option>
                             </select>
-                            <label style="font-size: 11px; cursor: pointer; color: #ccc; display: flex; align-items: center; gap: 6px; background: #222; padding: 6px 10px; border-radius: 6px; border: 1px solid #444; white-space: nowrap; height: 100%; box-sizing: border-box;">
-                                <input type="checkbox" id="ytFix" style="margin: 0; transform: scale(1.2);"> Wstrzykiwanie YT
+                            <label style="flex: 1; min-width: 130px; justify-content: center; font-size: 11px; cursor: pointer; color: #ccc; display: flex; align-items: center; gap: 6px; background: #222; padding: 8px 10px; border-radius: 6px; border: 1px solid #444; box-sizing: border-box;">
+                                <input type="checkbox" id="ytFix" style="margin: 0; transform: scale(1.2);"> Korekta okna (YT/iSing)
                             </label>
                         </div>
                         <div style="display:flex; gap:10px; margin-bottom:10px; align-items: flex-end;">
@@ -641,9 +641,7 @@
                         style="display:flex; flex-direction:column; gap:5px; background:#222; padding:10px; border-radius:8px;">
                         <div style="display:flex; gap:8px; align-items:center;">
                             <span style="flex:1; font-size:13px; color:#ddd; font-weight:bold;">📺 Ekran 2 (TV)</span>
-                            <button onclick="sendOverlay(true, 'tv')"
-                                style="background:#4CAF50; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">➕
-                                Nowe Okno</button>
+                           <button onclick="sendOverlay(true, 'tv')" style="background:#4CAF50; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">👁️ Pokaż / Aktualizuj</button>
                         </div>
                         <div id="dynamic-tv-buttons"
                             style="display:flex; flex-direction:column; gap:5px; margin-top:5px;"></div>
@@ -1497,7 +1495,7 @@
             }
         }
 
-        function sendOverlay(active, target) {
+       function sendOverlay(active, target) {
             const user = auth.currentUser;
             if (!user) { location.reload(); return; }
 
@@ -1507,9 +1505,15 @@
                 win: { mode: document.getElementById('tvWindowMode').value, w: parseInt(document.getElementById('winW').value), h: parseInt(document.getElementById('winH').value), x: relX, y: relY }
             };
 
-            if (target === 'roboczy') sendCmd('custom_overlay', payload);
-            else if (target === 'tv') {
-                if (active) { const overlayId = Date.now().toString(); sendCmd('tv_overlay_open', { id: overlayId, payload: payload }); }
+            if (target === 'roboczy') {
+                sendCmd('custom_overlay', payload);
+            } else if (target === 'tv') {
+                if (active) { 
+                    // TARCZA: Zamiast generować Date.now(), używamy stałego ID.
+                    // Dzięki temu rozszerzenie po prostu zaktualizuje grafikę, a nie otworzy setki nowych okien.
+                    const overlayId = 'local_ext_msg'; 
+                    sendCmd('tv_overlay_open', { id: overlayId, payload: payload }); 
+                }
             }
             if (navigator.vibrate) navigator.vibrate(20);
         }
