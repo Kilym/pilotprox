@@ -645,6 +645,8 @@
                             <button onclick="sendOverlay(true, 'tv', true)"
                                 style="flex: 1; background:#2196F3; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;" title="Wysyła jako zupełnie nową warstwę">➕ Dodaj Obok</button>
                         </div>
+                        <button onclick="sendOverlay(false, 'tv', false)"
+                            style="background:#f44336; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top: 5px;">✖ Ukryj Obecną (TV)</button>
                         <div id="dynamic-tv-buttons" style="display:flex; flex-direction:column; gap:5px; margin-top:5px;"></div>
                     </div>
                     
@@ -657,7 +659,7 @@
                                 style="flex: 1; background:#2196F3; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;" title="Wysyła jako zupełnie nową warstwę">➕ Dodaj Obok</button>
                         </div>
                         <button onclick="sendOverlay(false, 'roboczy', false)"
-                            style="background:#f44336; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top: 5px;">✖ Ukryj Wszystkie (Laptop)</button>
+                            style="background:#f44336; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top: 5px;">✖ Ukryj Obecną (Laptop)</button>
                     </div>
                 </div>
             </div>
@@ -1118,12 +1120,15 @@
                             const btn = document.createElement('button');
                             btn.style.cssText = "background:#f44336; color:white; border:none; padding:10px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; text-align:left; display:flex; justify-content:space-between;";
                             
+                            // Czytelne etykiety dla przycisków "Zamknij"
                             let labelText = "Grafika TV";
-                            if (overlayId === 'local_ext_msg') labelText = 'Wiadomość z panelu DJ-a (PC)';
+                            if (overlayId === 'tv_main_window') labelText = 'Całe Okno TV (Wszystkie grafiki)';
+                            else if (overlayId === 'local_ext_msg') labelText = 'Wiadomość z panelu DJ-a (PC)';
                             else if (overlayId === 'tv_layer_default') labelText = 'Grafika TV (Główna)';
                             else if (overlayId.includes('tv_layer_')) labelText = `Grafika TV (Warstwa ${index + 1})`;
 
                             btn.innerHTML = `<span>✖ Zamknij: ${labelText}</span>`;
+                            // Zamknięcie przez ten przycisk bezpowrotnie zabija okno/warstwę
                             btn.onclick = () => { sendCmd('tv_overlay_close', { id: overlayId }); if (navigator.vibrate) navigator.vibrate(20); };
                             dynamicTvContainer.appendChild(btn);
                         });
@@ -1505,11 +1510,12 @@
             }
         }
 
+        // TARCZA 3.0: OSTATECZNA POPRAWKA FUNKCJI WYSYŁAJĄCEJ
         function sendOverlay(active, target, isNew = false) {
             const user = auth.currentUser;
             if (!user) { location.reload(); return; }
 
-            // Generowanie unikalnego klucza, jeśli kliknięto "Dodaj Obok"
+            // Generowanie unikalnego klucza dla WARSTWY (nie okna), jeśli kliknięto "Dodaj Obok"
             if (target === 'tv' && isNew) {
                 currentTvOverlayId = 'tv_layer_' + Date.now();
             }
@@ -1518,6 +1524,7 @@
             }
 
             const payload = {
+                // To ID trafia do środka payloadu i pozwala rozszerzeniu na tworzenie wielu grafik (divów)
                 id: target === 'tv' ? currentTvOverlayId : currentRoboczyId, 
                 active: active, 
                 text: document.getElementById('ovText').value.trim(), 
@@ -1536,9 +1543,10 @@
             if (target === 'roboczy') {
                 sendCmd('custom_overlay', payload);
             } else if (target === 'tv') {
-                if (active) { 
-                    sendCmd('tv_overlay_open', { id: currentTvOverlayId, payload: payload }); 
-                }
+                // KLUCZ DO SUKCESU:
+                // Zawsze używamy 'tv_main_window' jako ID wrapper'a, by przeglądarka 
+                // ZAWSZE celowała w to samo okno, a nie otwierała nowe!
+                sendCmd('tv_overlay_open', { id: 'tv_main_window', payload: payload }); 
             }
             if (navigator.vibrate) navigator.vibrate(20);
         }
