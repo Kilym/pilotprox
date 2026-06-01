@@ -536,7 +536,8 @@
                 🔄 Reset
             </button>
         </div>
-    </div> <div id="overlayModal"
+    </div>
+    <div id="overlayModal"
         style="display:none; position:fixed; top:0; left:0; width:100vw; height:100dvh; background:rgba(0,0,0,0.9); z-index:10000; flex-direction:column; align-items:center; justify-content:center; padding:15px; box-sizing:border-box;">
         <div class="modal-box" style="border-color: #9c27b0;">
             <div class="modal-scroll-area">
@@ -622,6 +623,9 @@
                             <button onclick="autoFitWindow()" title="Dopasuj wysokość do proporcji treści"
                                 style="background:#bb86fc; color:#000; border:none; border-radius:6px; padding:0 12px; height: 32px; font-weight:bold; cursor:pointer;">📏
                                 Dopasuj</button>
+                            <label style="margin-left: 10px; font-size: 14px; cursor: pointer;">
+                                <input type="checkbox" id="ytFix"> Wstrzykiwanie YT/iSing
+                            </label>
                         </div>
                         <div id="posArea"
                             style="width:100%; max-width:250px; aspect-ratio: 16/9; background:#000; border:1px solid #555; margin:10px auto; position:relative; overflow:hidden; cursor:crosshair; border-radius:4px; touch-action: none;">
@@ -1017,27 +1021,27 @@
                 if (data.lastHeartbeatTs) lastAckFromExt = data.lastHeartbeatTs; // Nowy system
                 else if (data.lastAckTs) lastAckFromExt = data.lastAckTs; // Fallback do starego systemu
 
-              // --- AKTUALIZACJA WSKAŹNIKA AUDIO (NOWE - ZAPAMIĘTYWANIE STANU) ---
-            if (data.hasOwnProperty('isAudioPlaying')) {
-                knownAudioPlaying = data.isAudioPlaying;
-            }
-
-            const musicDot = document.getElementById('musicStatusDot');
-            if (musicDot) {
-                if (knownAudioPlaying) {
-                    musicDot.textContent = '🎵';
-                    musicDot.style.filter = 'none';
-                    musicDot.style.opacity = '1';
-                    musicDot.style.textShadow = '0 0 10px #03dac6';
-                    musicDot.title = 'Muzyka gra!';
-                } else {
-                    musicDot.textContent = '🔇';
-                    musicDot.style.filter = 'grayscale(100%)';
-                    musicDot.style.opacity = '0.3';
-                    musicDot.style.textShadow = 'none';
-                    musicDot.title = 'Cisza...';
+                // --- AKTUALIZACJA WSKAŹNIKA AUDIO (NOWE - ZAPAMIĘTYWANIE STANU) ---
+                if (data.hasOwnProperty('isAudioPlaying')) {
+                    knownAudioPlaying = data.isAudioPlaying;
                 }
-            }
+
+                const musicDot = document.getElementById('musicStatusDot');
+                if (musicDot) {
+                    if (knownAudioPlaying) {
+                        musicDot.textContent = '🎵';
+                        musicDot.style.filter = 'none';
+                        musicDot.style.opacity = '1';
+                        musicDot.style.textShadow = '0 0 10px #03dac6';
+                        musicDot.title = 'Muzyka gra!';
+                    } else {
+                        musicDot.textContent = '🔇';
+                        musicDot.style.filter = 'grayscale(100%)';
+                        musicDot.style.opacity = '0.3';
+                        musicDot.style.textShadow = 'none';
+                        musicDot.title = 'Cisza...';
+                    }
+                }
 
                 if (data.mode && currentModeInternal !== data.mode) {
                     currentModeInternal = data.mode;
@@ -1046,7 +1050,7 @@
 
                 const newTitle = data.currentName || "Brak utworu";
                 if (data.hasOwnProperty('autoPlay')) autoPlayToggle.checked = data.autoPlay;
-                
+
                 // UŻYCIE ZBEZPIECZONEJ FUNKCJI DO KART
                 renderOpenTabsList(data.openTabs);
 
@@ -1065,7 +1069,7 @@
                     uiMain.style.display = 'none'; uiSub.textContent = newTitle; uiSub.style.fontSize = '12vw';
                     nextKaraokeContainer.style.display = 'block'; nextKonkursContainer.style.display = 'none'; loteriaContainer.style.display = 'none';
                     uiNext.textContent = data.nextName || "-";
-                    
+
                     // BEZPIECZNE POBIERANIE KOLEJKI
                     uiQueue.innerHTML = '';
                     const safeQueue = Array.isArray(data.queueList) ? data.queueList : Object.values(data.queueList || {});
@@ -1083,7 +1087,7 @@
                 else if (data.mode === 'loteria') {
                     uiMain.style.display = 'none'; uiSub.textContent = "LOSOWANIE"; uiSub.style.fontSize = '15vw';
                     nextKaraokeContainer.style.display = 'none'; nextKonkursContainer.style.display = 'none'; loteriaContainer.style.display = 'block';
-                    
+
                     // BEZPIECZNE POBIERANIE ZWYCIĘZCÓW
                     const winnersList = document.getElementById('winnersListRemote'); winnersList.innerHTML = '';
                     const safeWinners = Array.isArray(data.winners) ? data.winners : Object.values(data.winners || {});
@@ -1192,10 +1196,10 @@
             const container = document.getElementById('openTabsContainer');
             // Zabezpieczenie na wypadek, gdyby Firebase zepsuł strukturę tablicy po skasowaniu karty
             const safeTabs = Array.isArray(rawTabs) ? rawTabs : Object.values(rawTabs || {});
-            
-            if (safeTabs.length === 0) { 
-                container.innerHTML = '<div style="text-align: center; color: #aaa; padding: 20px;">Brak otwartych kart z muzyką.</div>'; 
-                return; 
+
+            if (safeTabs.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: #aaa; padding: 20px;">Brak otwartych kart z muzyką.</div>';
+                return;
             }
             let html = '';
             safeTabs.forEach((t, i) => {
@@ -1389,7 +1393,7 @@
             box.style.left = relX + "%"; box.style.top = relY + "%";
         }
 
-       // --- NOWY MECHANIZM PŁYNNEGO PRZECIĄGANIA OKIENKA NA PILOCIE ---
+        // --- NOWY MECHANIZM PŁYNNEGO PRZECIĄGANIA OKIENKA NA PILOCIE ---
         let isDraggingBox = false;
         const posArea = document.getElementById('posArea');
 
@@ -1398,10 +1402,10 @@
             const rect = posArea.getBoundingClientRect();
             let w = parseFloat(document.getElementById('winW').value);
             let h = parseFloat(document.getElementById('winH').value);
-            
+
             let clientX = e.clientX;
             let clientY = e.clientY;
-            
+
             // Obsługa dotyku na smartfonach
             if (e.touches && e.touches.length > 0) {
                 clientX = e.touches[0].clientX;
@@ -1425,19 +1429,28 @@
         window.addEventListener('mouseup', () => { isDraggingBox = false; });
 
         // Eventy dla palca (Telefon)
-        posArea.addEventListener('touchstart', (e) => { isDraggingBox = true; handlePosEvent(e); }, {passive: false});
-        window.addEventListener('touchmove', (e) => { 
-            if (isDraggingBox) { e.preventDefault(); handlePosEvent(e); } 
-        }, {passive: false});
+        posArea.addEventListener('touchstart', (e) => { isDraggingBox = true; handlePosEvent(e); }, { passive: false });
+        window.addEventListener('touchmove', (e) => {
+            if (isDraggingBox) { e.preventDefault(); handlePosEvent(e); }
+        }, { passive: false });
         window.addEventListener('touchend', () => { isDraggingBox = false; });
 
-       function autoFitWindow() {
+        function autoFitWindow() {
             const wInput = document.getElementById('winW');
             const hInput = document.getElementById('winH');
             const imgUrl = document.getElementById('ovImg').value.trim();
             const textVal = document.getElementById('ovText').value.trim();
             const tvAspectStr = document.getElementById('tvAspect').value.split('/');
-            const screenRatio = parseFloat(tvAspectStr[0]) / parseFloat(tvAspectStr[1]);
+            
+            // Standardowy stosunek ekranu z pola (np. 16/9 = 1.777)
+            let screenRatio = parseFloat(tvAspectStr[0]) / parseFloat(tvAspectStr[1]);
+
+            // 🔥 MAGIA KOMPENSACJI: Jeśli wstrzykujemy na stronę, okno jest spłaszczone.
+            // Oszukujemy matematykę, żeby celowo wygenerowała wyższe okno.
+            const ytFixCheckbox = document.getElementById('ytFix');
+            if (ytFixCheckbox && ytFixCheckbox.checked) {
+                screenRatio = 16 / 7.5; // Zamiast 16:9, używamy szerszej proporcji
+            }
 
             let currentW = parseFloat(wInput.value) || 30;
             const hasText = textVal !== '';
@@ -1452,21 +1465,16 @@
 
                     const imgRatio = natW / natH;
                     
-                    // Idealna wysokość dla samego obrazka (żeby dotykał krawędzi)
+                    // Idealna wysokość dla samego obrazka
                     let imgPerfectH = currentW * (screenRatio / imgRatio);
                     let perfectH = imgPerfectH;
 
-                    // Skrypty na TV rezerwują do 40% wysokości na tekst.
-                    // Aby obrazek zachował swoje wymiary, musimy powiększyć kontener tak, 
-                    // by obrazek stanowił dokładnie 60% jego nowej wielkości.
                     if (hasText) {
                         perfectH = imgPerfectH / 0.60; 
                     }
 
                     if (perfectH > 100) {
                         perfectH = 100;
-                        // Jeśli po powiększeniu uderzamy w sufit ekranu (100%), 
-                        // musimy pomniejszyć szerokość, chroniąc miejsce dla tekstu.
                         let maxAvailableImgH = hasText ? 60 : 100; 
                         currentW = maxAvailableImgH * (imgRatio / screenRatio);
                         wInput.value = currentW.toFixed(1);
@@ -1478,8 +1486,6 @@
                 };
                 img.src = imgUrl;
             } else if (hasText) {
-                // Dla samego tekstu nie robimy kwadratu. 
-                // Wyliczamy szeroki prostokąt, w którym czcionka pięknie się ułoży.
                 let perfectH = (currentW * screenRatio) * 0.4; 
                 if (perfectH > 100) {
                     perfectH = 100;
@@ -1592,11 +1598,11 @@
         db.ref('remote_screenshot').on('value', snap => {
             const data = snap.val();
             if (!data || !data.images) return;
-            
+
             const gallery = document.getElementById('screenshotGallery');
             if (gallery && document.getElementById('screenshotModal').style.display === 'flex') {
                 gallery.innerHTML = '';
-                
+
                 const validImages = data.images.filter(img => img.bounds);
 
                 if (validImages.length === 0) {
@@ -1606,7 +1612,7 @@
 
                 // Pobieranie informacji o monitorach lub tworzenie awaryjnego obszaru
                 const displays = data.displays || [{
-                    id: "Wirtualny", 
+                    id: "Wirtualny",
                     bounds: {
                         left: Math.min(...validImages.map(img => img.bounds.left)),
                         top: Math.min(...validImages.map(img => img.bounds.top)),
@@ -1621,7 +1627,7 @@
                 let workspaceHTML = '';
 
                 displays.forEach((display, index) => {
-                    
+
                     // Filtrowanie okien dla danego monitora na podstawie ich środka geometrycznego
                     const displayImages = validImages.filter(img => {
                         const centerX = img.bounds.left + (img.bounds.width / 2);
@@ -1647,22 +1653,22 @@
                             
                             <div style="position: relative; width: 100%; aspect-ratio: ${ratio}; background: #000; border: 1px solid #444; overflow: hidden;">
                                 ${displayImages.map(img => {
-                                    // Pozycja okna wewnątrz wybranego monitora
-                                    const left = ((img.bounds.left - display.bounds.left) / display.bounds.width) * 100;
-                                    const top = ((img.bounds.top - display.bounds.top) / display.bounds.height) * 100;
-                                    const width = (img.bounds.width / display.bounds.width) * 100;
-                                    const height = (img.bounds.height / display.bounds.height) * 100;
-                                    
-                                    const zIdx = img.zIndex || 1;
+                        // Pozycja okna wewnątrz wybranego monitora
+                        const left = ((img.bounds.left - display.bounds.left) / display.bounds.width) * 100;
+                        const top = ((img.bounds.top - display.bounds.top) / display.bounds.height) * 100;
+                        const width = (img.bounds.width / display.bounds.width) * 100;
+                        const height = (img.bounds.height / display.bounds.height) * 100;
 
-                                    return `
+                        const zIdx = img.zIndex || 1;
+
+                        return `
                                     <div style="position: absolute; left: ${left}%; top: ${top}%; width: ${width}%; height: ${height}%; box-sizing: border-box; border: 1px solid #03dac6; background: #111; overflow: hidden; z-index: ${zIdx}; box-shadow: 0 4px 15px rgba(0,0,0,0.8);">
                                         <div style="width: 100%; height: 100%; position: relative;">
                                             <img src="${img.dataUrl}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: fill;">
                                         </div>
                                     </div>
                                     `;
-                                }).join('')}
+                    }).join('')}
                             </div>
                         </div>
                     `;
@@ -1680,4 +1686,5 @@
         });
     </script>
 </body>
+
 </html>
