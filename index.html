@@ -1553,7 +1553,7 @@
             resultsDiv.innerHTML = '<span style="color:#aaa; font-size:12px;">Szukam...</span>';
             try {
                 // Nowy publiczny klucz Giphy (możesz go używać bez ograniczeń)
-                const giphyApiKey = 'p02N2hD7L2Qn6O2Z1A7xN8pB8w4c3W8s';
+                const giphyApiKey = 'ccpDOHhc1tOFFPXDmKvh0bb8UJjLU3by';
                 const res = await fetch(`https://api.giphy.com/v1/gifs/search?api_key=${giphyApiKey}&q=${encodeURIComponent(query)}&limit=20&rating=g`);
                 const data = await res.json();
                 
