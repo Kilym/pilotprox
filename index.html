@@ -858,6 +858,7 @@
         }
 
         let lastCmdTs = 0; let unlockTimeout = null; let isPlaying = null;
+        let controlsLocked = false;
         let currentTrackIdentity = null; let isEmptyTitle = true;
         
         // Zmienne z ID dla obecnych warstw roboczych (aby "Aktualizuj" trafiało w to samo ID)
@@ -1240,6 +1241,7 @@
 
             const buttonsIds = ['btnPrev', 'btnPlay', 'btnNext'];
             if (action === 'prev' || action === 'next' || action === 'play') {
+                controlsLocked = true;
                 buttonsIds.forEach(id => { const btn = document.getElementById(id); if (btn) btn.disabled = true; });
             }
 
@@ -1263,6 +1265,7 @@
         }
 
         function unlockButtons() {
+            controlsLocked = false;
             ['btnPrev', 'btnPlay', 'btnNext'].forEach(id => {
                 let btn = document.getElementById(id);
                 if (btn) {
@@ -1277,7 +1280,10 @@
 
         function updatePlayButton() {
             const btnPlay = document.getElementById('btnPlay');
-            if (btnPlay) btnPlay.textContent = isEmptyTitle ? '-' : isPlaying === null ? '?' : isPlaying ? '⏸️' : '▶️';
+            if (btnPlay) {
+                btnPlay.textContent = isEmptyTitle ? '-' : isPlaying === null ? '?' : isPlaying ? '⏸️' : '▶️';
+                btnPlay.disabled = controlsLocked || isEmptyTitle || !currentTrackIdentity || typeof isPlaying !== 'boolean';
+            }
         }
 
         async function uploadImageToImgBB(file) {
