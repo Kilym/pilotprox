@@ -440,7 +440,7 @@
         <div id="tabControls" class="panel" style="max-height: 60dvh; overflow-y: auto;">
             <div class="controls-grid">
                 <button id="btnPrev" class="btn" onclick="sendCmd('prev')">⏮️</button>
-                <button id="btnPlay" class="btn btn-play" onclick="sendCmd('play')">▶️</button>
+                <button id="btnPlay" class="btn btn-play" onclick="sendCmd('play')" disabled>▶️</button>
                 <button id="btnNext" class="btn" onclick="sendCmd('next')">⏭️</button>
             </div>
 
@@ -530,10 +530,6 @@
             <button onclick="requestScreenshot()" title="Podgląd ekranów TV"
                 style="flex:1.2; background: rgba(33, 150, 243, 0.85); border: 1px solid #1976d2; color: white; border-radius: 12px; padding: 10px; font-size: 14px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">
                 📸 Podgląd
-            </button>
-            <button onclick="forceUnlockUI()" title="Odblokuj przyciski"
-                style="flex:0.8; background: rgba(34, 34, 34, 0.85); border: 1px solid #555; color: #ccc; border-radius: 12px; padding: 10px; font-size: 12px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">
-                🔄 Reset
             </button>
         </div>
     </div> <div id="overlayModal"
@@ -861,7 +857,8 @@
             localAudio.volume = vol; // Zmiana głośności również dla odtwarzacza lokalnego
         }
 
-        let lastCmdTs = 0; let unlockTimeout = null; let isPlaying = false;
+        let lastCmdTs = 0; let unlockTimeout = null; let isPlaying = null;
+        let currentTrackIdentity = null; let isEmptyTitle = true;
         
         // Zmienne z ID dla obecnych warstw roboczych (aby "Aktualizuj" trafiało w to samo ID)
         let currentTvOverlayId = 'tv_layer_default';
@@ -1056,6 +1053,13 @@
                 }
 
                 const newTitle = data.currentName || "Brak utworu";
+                isEmptyTitle = newTitle === "-" || newTitle === "Brak utworu" || newTitle === "Brak aktywnej karty";
+                currentTrackIdentity = Number.isInteger(data.currentTabId) && typeof data.currentTabUrl === 'string' &&
+                    data.currentTabUrl && !isEmptyTitle
+                    ? { tabId: data.currentTabId, url: data.currentTabUrl, title: newTitle, mode: data.mode }
+                    : null;
+                isPlaying = typeof data.currentPlaying === 'boolean' ? data.currentPlaying : null;
+                updatePlayButton();
                 if (data.hasOwnProperty('autoPlay')) autoPlayToggle.checked = data.autoPlay;
 
                 renderOpenTabsList(data.openTabs);
@@ -1066,6 +1070,8 @@
                         unlockButtons();
                     }
                 } else if (data.lastAckTs && data.lastAckTs === lastCmdTs) {
+                    unlockButtons();
+                } else if (!lastCmdTs) {
                     unlockButtons();
                 }
 
@@ -1228,14 +1234,8 @@
             if (!user) { location.reload(); return; }
 
             if (action === 'play') {
-                isPlaying = !isPlaying;
-                const btnPlay = document.getElementById('btnPlay');
-                if (btnPlay) btnPlay.textContent = isPlaying ? '⏸️' : '▶️';
-            }
-            else if (action === 'close' || action === 'close_tab' || action === 'prev' || action === 'next' || action === 'play_order') {
-                isPlaying = false;
-                const btnPlay = document.getElementById('btnPlay');
-                if (btnPlay) btnPlay.textContent = '▶️';
+                if (!currentTrackIdentity || typeof isPlaying !== 'boolean') return;
+                value = { ...currentTrackIdentity, desiredPlaying: !isPlaying };
             }
 
             const buttonsIds = ['btnPrev', 'btnPlay', 'btnNext'];
@@ -1266,16 +1266,18 @@
             ['btnPrev', 'btnPlay', 'btnNext'].forEach(id => {
                 let btn = document.getElementById(id);
                 if (btn) {
-                    if (id.includes('Play')) { btn.disabled = false; btn.classList.remove('pressed'); }
-                    else { btn.disabled = isPlaying; btn.classList.remove('pressed'); }
+                    btn.disabled = id === 'btnPlay'
+                        ? isEmptyTitle || !currentTrackIdentity || typeof isPlaying !== 'boolean'
+                        : false;
+                    btn.classList.remove('pressed');
                 }
             });
+            updatePlayButton();
         }
 
-        function forceUnlockUI() {
-            waitingForSongChange = false; isPlaying = false;
-            const btnPlay = document.getElementById('btnPlay'); if (btnPlay) btnPlay.textContent = '▶️';
-            unlockButtons(); if (navigator.vibrate) navigator.vibrate(20);
+        function updatePlayButton() {
+            const btnPlay = document.getElementById('btnPlay');
+            if (btnPlay) btnPlay.textContent = isEmptyTitle ? '-' : isPlaying === null ? '?' : isPlaying ? '⏸️' : '▶️';
         }
 
         async function uploadImageToImgBB(file) {
