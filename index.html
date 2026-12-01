@@ -1233,6 +1233,8 @@
         function sendCmd(action, value = null) {
             const user = auth.currentUser;
             if (!user) { location.reload(); return; }
+            if ((action === 'prev' || action === 'next') && currentTrackIdentity &&
+                currentTrackIdentity.mode === 'konkurs' && isPlaying !== false) return;
 
             if (action === 'play') {
                 if (!currentTrackIdentity || typeof isPlaying !== 'boolean') return;
@@ -1284,6 +1286,11 @@
                 btnPlay.textContent = isEmptyTitle ? '-' : isPlaying === null ? '?' : isPlaying ? '⏸️' : '▶️';
                 btnPlay.disabled = controlsLocked || isEmptyTitle || !currentTrackIdentity || typeof isPlaying !== 'boolean';
             }
+            const blockChange = currentTrackIdentity && currentTrackIdentity.mode === 'konkurs' && isPlaying !== false;
+            ['btnPrev', 'btnNext'].forEach(id => {
+                const button = document.getElementById(id);
+                if (button) button.disabled = controlsLocked || !!blockChange;
+            });
         }
 
         async function uploadImageToImgBB(file) {
