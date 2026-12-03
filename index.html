@@ -443,6 +443,9 @@
                 <button id="btnPlay" class="btn btn-play" onclick="sendCmd('play')" disabled>▶️</button>
                 <button id="btnNext" class="btn" onclick="sendCmd('next')">⏭️</button>
             </div>
+            <button id="btnFullscreen" class="btn" onclick="sendCmd('fullscreen')"
+                style="display:none; width:100%; margin-bottom:10px; background:#1976d2;"
+                aria-label="Przełącz pełny ekran" title="Pełny ekran utworu" disabled>⛶ Pełny ekran</button>
 
             <div style="display: flex; gap: 10px; margin-bottom: 10px;">
                 <button class="btn" style="flex: 1.2; font-size: 16px; padding: 12px; background: #b71c1c;"
@@ -1235,6 +1238,11 @@
             if (!user) { location.reload(); return; }
             if ((action === 'prev' || action === 'next') && currentTrackIdentity &&
                 currentTrackIdentity.mode === 'konkurs' && isPlaying !== false) return;
+            if (action === 'fullscreen') {
+                if (currentModeInternal !== 'karaoke' || !currentTrackIdentity ||
+                    currentTrackIdentity.mode !== 'karaoke' || isEmptyTitle) return;
+                value = { ...currentTrackIdentity };
+            }
 
             if (action === 'play') {
                 if (!currentTrackIdentity || typeof isPlaying !== 'boolean') return;
@@ -1287,6 +1295,12 @@
                 btnPlay.disabled = controlsLocked || isEmptyTitle || !currentTrackIdentity || typeof isPlaying !== 'boolean';
             }
             const blockChange = currentTrackIdentity && currentTrackIdentity.mode === 'konkurs' && isPlaying !== false;
+            const fullscreenBtn = document.getElementById('btnFullscreen');
+            if (fullscreenBtn) {
+                fullscreenBtn.style.display = currentModeInternal === 'karaoke' ? 'flex' : 'none';
+                fullscreenBtn.disabled = controlsLocked || currentModeInternal !== 'karaoke' ||
+                    isEmptyTitle || !currentTrackIdentity || currentTrackIdentity.mode !== 'karaoke';
+            }
             ['btnPrev', 'btnNext'].forEach(id => {
                 const button = document.getElementById(id);
                 if (button) button.disabled = controlsLocked || !!blockChange;
