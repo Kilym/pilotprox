@@ -1142,7 +1142,7 @@
             });
 
             setInterval(() => {
-                const isAlive = (Date.now() - lastAckFromExt) < 12000;
+                const isAlive = (Date.now() - lastAckFromExt) < 30000;
                 const dot = document.getElementById('connectionStatusDot');
                 if (dot) {
                     dot.style.background = isAlive ? '#4CAF50' : '#f44336';
